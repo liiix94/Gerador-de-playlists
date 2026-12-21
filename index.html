@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BeatMistério — Frente e Verso</title>
+  <style>
+    :root {
+      --bg: #f4f6fa; --card: #ffffff; --ink: #18181b; --muted: #52525b;
+      --accent: #16a34a; --border: #cbd5e1; --card-w: 75mm; --card-h: 75mm;
+    }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: var(--bg); color: var(--ink); }
+    .topbar { background: #0f172a; color: #fff; padding: 14px 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+    .tabs { display: flex; gap: 8px; }
+    .tab-btn { border: 1px solid rgba(255,255,255,.25); background: transparent; color: #fff; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); }
+    .wrap { max-width: 1020px; margin: 20px auto; padding: 0 16px; }
+    .panel { background: var(--card); border-radius: 14px; padding: 18px; box-shadow: 0 4px 18px rgba(0,0,0,.06); margin-bottom: 20px; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 10px; }
+    textarea { width: 100%; height: 130px; padding: 10px; border-radius: 10px; border: 1px solid var(--border); font-family: ui-monospace, monospace; font-size: 12px; }
+    button { padding: 10px 14px; border: 0; border-radius: 9px; background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; }
+    button.sec { background: #334155; }
+    button.ghost { background: #e2e8f0; color: #0f172a; }
+    label.opt { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; cursor: pointer; }
+    select, input[type="file"] { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: #fff; }
+    .status { margin-top: 10px; font-size: 13px; color: var(--muted); font-weight: 600; white-space: pre-wrap; }
+    .err { color: #b91c1c; }
+    .sheet-title { margin: 22px 0 10px; font-weight: 800; font-size: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(2, var(--card-w)); justify-content: center; gap: 5mm; }
+    .card {
+      width: var(--card-w); height: var(--card-h); background: #fff; border: 1.5px dashed #94a3b8;
+      border-radius: 5mm; padding: 5mm; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; text-align: center; position: relative; overflow: hidden;
+      break-inside: avoid; page-break-inside: avoid;
+    }
+    .num { position: absolute; bottom: 2.5mm; right: 3.5mm; font-size: 10px; color: #94a3b8; }
+    .year { font-size: 28px; font-weight: 900; line-height: 1.05; }
+    .title { font-size: 14px; font-weight: 700; margin-top: 5px; }
+    .artist { font-size: 12px; color: #475569; margin-top: 2px; }
+    .qr-fallback { font-size: 10px; word-break: break-all; color: #334155; margin-top: 6px; max-width: 100%; }
+    .page-break { page-break-before: always; break-before: page; }
+    .mystery-box { max-width: 520px; margin: 0 auto; text-align: center; }
+    .curtain { background: #0f172a; color: #fff; border-radius: 14px; padding: 28px 18px; margin: 16px 0; }
+    .vinyl { width: 92px; height: 92px; border-radius: 50%; margin: 0 auto 14px; background: radial-gradient(circle at center, #16a34a 0 14px, #111 15px 44px, #27272a 45px 46px, #111 47px); }
+    .reveal-box { border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-top: 12px; background: #f8fafc; }
+    .only-front .back-section { display: none; }
+    .only-back .front-section { display: none; }
+
+    @page { size: A4 portrait; margin: 10mm; }
+    @media print {
+      .topbar, .panel { display: none !important; }
+      body { background: #fff; margin: 0; }
+      .wrap { max-width: none; margin: 0; padding: 0; }
+      .sheet-title { break-after: avoid; page-break-after: avoid; }
+      .grid { gap: 4mm; }
+      .card { border-color: #94a3b8; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <strong>BeatMistério</strong>
+    <div class="tabs">
+      <button type="button" class="tab-btn active" id="tabCards">Criar Cartas (Frente/Verso)</button>
+      <button type="button" class="tab-btn" id="tabPlay">Jogar (Sem Ver Nome)</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div id="viewCards">
+      <div class="panel">
+        <h3>1. Importar playlist (CSV do Exportify) ou colar linhas</h3>
+        <div class="row">
+          <input type="file" id="csvFile" accept=".csv,text/csv,text/plain" />
+          <button type="button" class="ghost" id="btnSample">Repor Exemplo</button>
+          <button type="button" class="ghost" id="btnDedupe">Remover Duplicados</button>
+        </div>
+        <p style="font-size:13px;color:var(--muted);margin:10px 0 6px;">
+          Formato manual (1 por linha): <code>link_spotify | ano | musica | artista</code>
+        </p>
+        <textarea id="input"></textarea>
+
+        <div class="row">
+          <button type="button" id="btnGenerate">Gerar Cartas</button>
+          <button type="button" class="sec" id="btnPrintBoth">Imprimir Ambos</button>
+          <button type="button" class="ghost" id="btnPrintFront">Só Frente (QR)</button>
+          <button type="button" class="ghost" id="btnPrintBack">Só Verso (Colar)</button>
+        </div>
+
+        <div class="row">
+          <label class="opt"><input type="checkbox" id="mirrorRows" checked /> Espelhar verso por linha</label>
+          <label class="opt"><input type="checkbox" id="showNums" checked /> Mostrar nº (#1, #2)</label>
+          <label class="opt">Tamanho:
+            <select id="cardSize">
+              <option value="75mm|75mm" selected>Quadrado (7,5 × 7,5 cm)</option>
+              <option value="65mm|65mm">Hitster Compacto (6,5 × 6,5 cm)</option>
+              <option value="88mm|63mm">Carta (8,8 × 6,3 cm)</option>
+            </select>
+          </label>
+        </div>
+        <div class="status" id="status">A iniciar…</div>
+      </div>
+
+      <div id="sheetsContainer">
+        <div class="front-section">
+          <div class="sheet-title">Folha 1 — Frente (QR Code)</div>
+          <div id="front" class="grid"></div>
+        </div>
+        <div class="back-section page-break">
+          <div class="sheet-title">Folha 2 — Verso (Recortar e colar atrás)</div>
+          <div id="back" class="grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="viewPlay" style="display:none;">
+      <div class="panel mystery-box">
+        <h3>Modo Mistério (sem revelar nome)</h3>
+        <input id="playInput" type="text" placeholder="https://open.spotify.com/track/..." style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);" />
+        <div class="row" style="justify-content:center;">
+          <button type="button" id="btnLoadPlay">Carregar Faixa</button>
+          <button type="button" class="sec" id="btnOpenSpotify">Abrir no Spotify</button>
+        </div>
+        <div class="curtain">
+          <div class="vinyl"></div>
+          <div id="mysteryState">À espera de música…</div>
+          <button type="button" style="margin-top:14px;" id="btnReveal">Revelar Música</button>
+        </div>
+        <div class="reveal-box" id="revealBox" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SAMPLE = [
+        'https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT | 1987 | Never Gonna Give You Up | Rick Astley',
+        'https://open.spotify.com/track/0VjIjW4GlUZ9LJ22vmuBZq | 2019 | Blinding Lights | The Weeknd',
+        'https://open.spotify.com/track/7qiZfU4dY1lWllzX7mPBI3 | 2017 | Shape of You | Ed Sheeran',
+        'https://open.spotify.com/track/3n3Ppam7vgaVa1iaRUc9Lp | 2004 | Mr. Brightside | The Killers'
+      ].join('\n');
+
+      const statusEl = document.getElementById('status');
+      const inputEl = document.getElementById('input');
+      const frontEl = document.getElementById('front');
+      const backEl = document.getElementById('back');
+      let parsedRows = [];
+
+      function setStatus(msg, isErr) {
+        statusEl.textContent = msg;
+        statusEl.className = isErr ? 'status err' : 'status';
+      }
+
+      window.addEventListener('error', (e) => setStatus('Erro JS: ' + (e.message || 'desconhecido'), true));
+
+      function normalizeTrackUrl(raw) {
+        const s = (raw || '').trim();
+        const mUri = s.match(/spotify:track:([A-Za-z0-9]+)/);
+        if (mUri) return 'https://open.spotify.com/track/' + mUri[1];
+        const mUrl = s.match(/open\.spotify\.com\/track\/([A-Za-z0-9]+)/);
+        if (mUrl) return 'https://open.spotify.com/track/' + mUrl[1];
+        return s;
+      }
+
+      function detectDelimiter(line) {
+        if (line.indexOf('\t') >= 0) return '\t';
+        const semis = (line.match(/;/g) || []).length;
+        const commas = (line.match(/,/g) || []).length;
+        return semis > commas ? ';' : ',';
+      }
+
+      function splitCsvLine(line, delim) {
+        const out = [];
+        let cur = '', q = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') { q = !q; continue; }
+          if (ch === delim && !q) { out.push(cur.trim()); cur = ''; continue; }
+          cur += ch;
+        }
+        out.push(cur.trim());
+        return out;
+      }
+
+      function makeQrImg(text) {
+        const wrap = document.createElement('div');
+        if (!text) return wrap;
+        const img = document.createElement('img');
+        img.width = 108;
+        img.height = 108;
+        img.alt = 'QR';
+        img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=' + encodeURIComponent(text);
+        img.onerror = function () {
+          img.remove();
+          const fb = document.createElement('div');
+          fb.className = 'qr-fallback';
+          fb.textContent = text;
+          wrap.appendChild(fb);
+        };
+        wrap.appendChild(img);
+        return wrap;
+      }
+
+      function build() {
+        frontEl.innerHTML = '';
+        backEl.innerHTML = '';
+
+        const mirror = document.getElementById('mirrorRows').checked;
+        const showNums = document.getElementById('showNums').checked;
+        const lines = inputEl.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+        parsedRows = lines.map((line, i) => {
+          const parts = line.split('|').map(s => s.trim());
+          return {
+            num: i + 1,
+            url: normalizeTrackUrl(parts[0] || ''),
+            year: parts[1] || '',
+            title: parts[2] || '',
+            artist: parts[3] || ''
+          };
+        });
+
+        parsedRows.forEach(r => {
+          const fCard = document.createElement('div');
+          fCard.className = 'card';
+          fCard.appendChild(makeQrImg(r.url));
+          if (showNums) {
+            const num = document.createElement('div');
+            num.className = 'num';
+            num.textContent = '#' + r.num;
+            fCard.appendChild(num);
+          }
+          frontEl.appendChild(fCard);
+        });
+
+        for (let i = 0; i < parsedRows.length; i += 2) {
+          const pair = mirror
+            ? [parsedRows[i + 1], parsedRows[i]].filter(Boolean)
+            : [parsedRows[i], parsedRows[i + 1]].filter(Boolean);
+
+          pair.forEach(r => {
+            const bCard = document.createElement('div');
+            bCard.className = 'card';
+            bCard.innerHTML =
+              '<div class="year">' + (r.year || '—') + '</div>' +
+              '<div class="title">' + (r.title || 'Sem título') + '</div>' +
+              '<div class="artist">' + (r.artist || '') + '</div>' +
+              (showNums ? '<div class="num">#' + r.num + '</div>' : '');
+            backEl.appendChild(bCard);
+          });
+        }
+
+        setStatus(parsedRows.length + ' músicas carregadas.');
+      }
+
+      function importCsvText(text, name) {
+        const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+        if (lines.length < 2) {
+          setStatus('O ficheiro "' + name + '" não tem linhas suficientes.', true);
+          return;
+        }
+        const delim = detectDelimiter(lines[0]);
+        const headers = splitCsvLine(lines[0], delim).map(h => h.toLowerCase().replace(/^\uFEFF/, ''));
+
+        let uriIdx = headers.findIndex(h => h.includes('uri') || h.includes('url'));
+        if (uriIdx < 0) uriIdx = headers.findIndex(h => h === 'id' || h.includes('track id'));
+        const nameIdx = headers.findIndex(h => h.includes('track name') || h === 'name' || h.includes('title'));
+        const artistIdx = headers.findIndex(h => h.includes('artist'));
+        const dateIdx = headers.findIndex(h => h.includes('release date') || h.includes('year'));
+
+        const rows = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = splitCsvLine(lines[i], delim);
+          let rawUrl = uriIdx >= 0 ? (cols[uriIdx] || '') : '';
+          if (rawUrl && !rawUrl.includes('spotify') && /^[A-Za-z0-9]{22}$/.test(rawUrl)) {
+            rawUrl = 'https://open.spotify.com/track/' + rawUrl;
+          }
+          const url = normalizeTrackUrl(rawUrl);
+          const dateVal = dateIdx >= 0 ? (cols[dateIdx] || '') : '';
+          const year = (dateVal.match(/\b(19|20)\d{2}\b/) || dateVal.match(/\d{4}/) || [''])[0];
+          const title = nameIdx >= 0 ? (cols[nameIdx] || '') : '';
+          const artist = artistIdx >= 0 ? (cols[artistIdx] || '') : '';
+          if (url || title) rows.push(url + ' | ' + year + ' | ' + title + ' | ' + artist);
+        }
+
+        if (!rows.length) {
+          setStatus('Colunas detetadas em ' + name + ': ' + headers.join(', ') + '\nNão encontrei músicas válidas.', true);
+          return;
+        }
+        inputEl.value = rows.join('\n');
+        build();
+        setStatus('Importado "' + name + '": ' + rows.length + ' músicas.');
+      }
+
+      document.getElementById('csvFile').addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          importCsvText(String(reader.result || ''), file.name);
+        };
+        reader.onerror = function () {
+          setStatus('Não consegui ler o ficheiro ' + file.name, true);
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+
+      document.getElementById('btnSample').addEventListener('click', function () {
+        inputEl.value = SAMPLE;
+        build();
+      });
+
+      document.getElementById('btnDedupe').addEventListener('click', function () {
+        const seen = new Set();
+        const lines = inputEl.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const unique = lines.filter(l => {
+          const key = normalizeTrackUrl(l.split('|')[0] || '').toLowerCase() || l.toLowerCase();
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        inputEl.value = unique.join('\n');
+        build();
+      });
+
+      document.getElementById('btnGenerate').addEventListener('click', build);
+      document.getElementById('mirrorRows').addEventListener('change', build);
+      document.getElementById('showNums').addEventListener('change', build);
+
+      document.getElementById('cardSize').addEventListener('change', function () {
+        const parts = this.value.split('|');
+        document.documentElement.style.setProperty('--card-w', parts[0]);
+        document.documentElement.style.setProperty('--card-h', parts[1]);
+        build();
+      });
+
+      function printMode(mode) {
+        const c = document.getElementById('sheetsContainer');
+        c.classList.remove('only-front', 'only-back');
+        if (mode === 'front') c.classList.add('only-front');
+        if (mode === 'back') c.classList.add('only-back');
+        window.print();
+        setTimeout(() => c.classList.remove('only-front', 'only-back'), 500);
+      }
+
+      document.getElementById('btnPrintBoth').addEventListener('click', () => printMode('both'));
+      document.getElementById('btnPrintFront').addEventListener('click', () => printMode('front'));
+      document.getElementById('btnPrintBack').addEventListener('click', () => printMode('back'));
+
+      function setTab(t) {
+        document.getElementById('viewCards').style.display = t === 'cards' ? '' : 'none';
+        document.getElementById('viewPlay').style.display = t === 'play' ? '' : 'none';
+        document.getElementById('tabCards').classList.toggle('active', t === 'cards');
+        document.getElementById('tabPlay').classList.toggle('active', t === 'play');
+      }
+      document.getElementById('tabCards').addEventListener('click', () => setTab('cards'));
+      document.getElementById('tabPlay').addEventListener('click', () => setTab('play'));
+
+      document.getElementById('btnLoadPlay').addEventListener('click', function () {
+        const url = normalizeTrackUrl(document.getElementById('playInput').value);
+        if (!url) return;
+        document.getElementById('playInput').value = url;
+        document.getElementById('mysteryState').textContent = 'Faixa pronta — ouve e tenta adivinhar!';
+        document.getElementById('revealBox').style.display = 'none';
+      });
+
+      document.getElementById('btnOpenSpotify').addEventListener('click', function () {
+        const url = normalizeTrackUrl(document.getElementById('playInput').value);
+        if (url) window.open(url, '_blank', 'noopener');
+      });
+
+      document.getElementById('btnReveal').addEventListener('click', function () {
+        const url = normalizeTrackUrl(document.getElementById('playInput').value);
+        const match = parsedRows.find(r => normalizeTrackUrl(r.url) === url);
+        const box = document.getElementById('revealBox');
+        box.style.display = '';
+        box.innerHTML = match
+          ? '<strong>' + (match.year || '—') + '</strong> · ' + (match.title || 'Sem título') + ' — <em>' + (match.artist || '') + '</em>'
+          : 'Link: <code>' + (url || 'nenhum') + '</code>';
+      });
+
+      inputEl.value = SAMPLE;
+      build();
+    })();
+  </script>
+</body>
+</html>
