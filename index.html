@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BeatMistério — Frente e Verso</title>
+  <link href="https://fonts.googleapis.com/css2?family=Righteous&family=Karla:wght@400;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #f4f6fa; --card: #ffffff; --ink: #18181b; --muted: #52525b;
@@ -56,29 +57,46 @@
       .grid { gap: 4mm; }
       .card { border-color: #94a3b8; }
     }
+
+    @media screen {
+      body { font-family:Karla,system-ui,sans-serif; color:#4a332a; min-height:100vh; background:#f2ecd9 repeating-conic-gradient(from 0deg at 50% 50%,#f2ecd9 0deg 12deg,#D76735 12deg 30deg,#f2ecd9 30deg 42deg,#FBD266 42deg 60deg,#f2ecd9 60deg 72deg,#8FB0A9 72deg 90deg,#f2ecd9 90deg 102deg,#F2D8B3 102deg 120deg,#f2ecd9 120deg 132deg,#D76735 132deg 150deg,#f2ecd9 150deg 162deg,#FBD266 162deg 180deg,#f2ecd9 180deg 192deg,#8FB0A9 192deg 210deg,#f2ecd9 210deg 222deg,#F2D8B3 222deg 240deg,#f2ecd9 240deg 252deg,#D76735 252deg 270deg,#f2ecd9 270deg 282deg,#FBD266 282deg 300deg,#f2ecd9 300deg 312deg,#8FB0A9 312deg 330deg,#f2ecd9 330deg 342deg,#F2D8B3 342deg 360deg); background-attachment:fixed; }
+      .topbar { background:#f2ecd9; color:#4a332a; border-bottom:4px solid #D76735; justify-content:center; text-align:center; }
+      .topbar strong { font:400 30px Righteous,cursive; color:#D76735; text-shadow:3px 3px 0 #FBD266; }
+      .tab-btn { color:#4a332a; border:2px solid #4a332a; border-radius:999px; background:#F2D8B3; }
+      .tab-btn.active { background:#D76735; border-color:#4a332a; color:#fffaf0; }
+      .panel { background:#f2ecd9; border:3px solid #D76735; border-radius:22px; box-shadow:0 10px 30px #4a332a55; }
+      .panel h3 { font:400 20px Righteous,cursive; color:#D76735; margin-top:0; }
+      button { border:2px solid #4a332a; border-radius:999px; box-shadow:0 3px 0 #4a332a; background:#D76735; color:#fffaf0; }
+      button.sec { background:#8FB0A9; color:#4a332a; }
+      button.ghost { background:#FBD266; color:#4a332a; }
+      button:active { transform:translateY(2px); box-shadow:0 1px 0 #4a332a; }
+      textarea, select, input[type="file"], input[type="text"] { background:#fffaf0; border:2px solid #8FB0A9 !important; color:#4a332a; max-width:100%; }
+      .sheet-title { display:table; margin:22px auto 12px; padding:6px 18px; background:#f2ecd9; border:2px solid #4a332a; border-radius:999px; font:400 16px Righteous,cursive; }
+      .curtain { background:#4a332a; }
+      .vinyl { background:conic-gradient(transparent 0 40deg,#fff3 60deg,transparent 80deg 220deg,#fff3 240deg,transparent 260deg),radial-gradient(circle,#f3e3c3 0 4px,#e07b24 5px 17px,#e8a92c 18px,#17100c 20px 29px,#2c201a 30px,#17100c 31px 38px,#2c201a 39px,#17100c 40px); }
+      .reveal-box { background:#fffaf0; border-color:#8FB0A9; }
+    }
+    .card { border-color:#D76735; }
+    .year { font-family:Righteous,cursive; font-weight:400; color:#D76735; }
+    @media (max-width:640px) { .grid { zoom:.6; } }
+    @media print { .card { -webkit-print-color-adjust:exact; print-color-adjust:exact; } .grid { zoom:1; } }
   </style>
 </head>
 <body>
   <div class="topbar">
     <strong>BeatMistério</strong>
-    <div class="tabs">
-      <button type="button" class="tab-btn active" id="tabCards">Criar Cartas (Frente/Verso)</button>
-      <button type="button" class="tab-btn" id="tabPlay">Jogar (Sem Ver Nome)</button>
-    </div>
   </div>
 
   <div class="wrap">
     <div id="viewCards">
       <div class="panel">
-        <h3>1. Importar playlist (CSV do Exportify) ou colar linhas</h3>
+        <h3>Importar playlists</h3>
         <div class="row">
           <input type="file" id="csvFile" accept=".csv,text/csv,text/plain" />
           <button type="button" class="ghost" id="btnSample">Repor Exemplo</button>
           <button type="button" class="ghost" id="btnDedupe">Remover Duplicados</button>
         </div>
-        <p style="font-size:13px;color:var(--muted);margin:10px 0 6px;">
-          Formato manual (1 por linha): <code>link_spotify | ano | musica | artista</code>
-        </p>
+        <p style="font-size:13px;color:var(--muted);margin:10px 0 6px;">Lista carregada!</p>
         <textarea id="input"></textarea>
 
         <div class="row">
@@ -111,23 +129,6 @@
           <div class="sheet-title">Folha 2 — Verso (Recortar e colar atrás)</div>
           <div id="back" class="grid"></div>
         </div>
-      </div>
-    </div>
-
-    <div id="viewPlay" style="display:none;">
-      <div class="panel mystery-box">
-        <h3>Modo Mistério (sem revelar nome)</h3>
-        <input id="playInput" type="text" placeholder="https://open.spotify.com/track/..." style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);" />
-        <div class="row" style="justify-content:center;">
-          <button type="button" id="btnLoadPlay">Carregar Faixa</button>
-          <button type="button" class="sec" id="btnOpenSpotify">Abrir no Spotify</button>
-        </div>
-        <div class="curtain">
-          <div class="vinyl"></div>
-          <div id="mysteryState">À espera de música…</div>
-          <button type="button" style="margin-top:14px;" id="btnReveal">Revelar Música</button>
-        </div>
-        <div class="reveal-box" id="revealBox" style="display:none;"></div>
       </div>
     </div>
   </div>
@@ -347,38 +348,6 @@
       document.getElementById('btnPrintBoth').addEventListener('click', () => printMode('both'));
       document.getElementById('btnPrintFront').addEventListener('click', () => printMode('front'));
       document.getElementById('btnPrintBack').addEventListener('click', () => printMode('back'));
-
-      function setTab(t) {
-        document.getElementById('viewCards').style.display = t === 'cards' ? '' : 'none';
-        document.getElementById('viewPlay').style.display = t === 'play' ? '' : 'none';
-        document.getElementById('tabCards').classList.toggle('active', t === 'cards');
-        document.getElementById('tabPlay').classList.toggle('active', t === 'play');
-      }
-      document.getElementById('tabCards').addEventListener('click', () => setTab('cards'));
-      document.getElementById('tabPlay').addEventListener('click', () => setTab('play'));
-
-      document.getElementById('btnLoadPlay').addEventListener('click', function () {
-        const url = normalizeTrackUrl(document.getElementById('playInput').value);
-        if (!url) return;
-        document.getElementById('playInput').value = url;
-        document.getElementById('mysteryState').textContent = 'Faixa pronta — ouve e tenta adivinhar!';
-        document.getElementById('revealBox').style.display = 'none';
-      });
-
-      document.getElementById('btnOpenSpotify').addEventListener('click', function () {
-        const url = normalizeTrackUrl(document.getElementById('playInput').value);
-        if (url) window.open(url, '_blank', 'noopener');
-      });
-
-      document.getElementById('btnReveal').addEventListener('click', function () {
-        const url = normalizeTrackUrl(document.getElementById('playInput').value);
-        const match = parsedRows.find(r => normalizeTrackUrl(r.url) === url);
-        const box = document.getElementById('revealBox');
-        box.style.display = '';
-        box.innerHTML = match
-          ? '<strong>' + (match.year || '—') + '</strong> · ' + (match.title || 'Sem título') + ' — <em>' + (match.artist || '') + '</em>'
-          : 'Link: <code>' + (url || 'nenhum') + '</code>';
-      });
 
       inputEl.value = SAMPLE;
       build();
